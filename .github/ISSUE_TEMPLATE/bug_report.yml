@@ -1,0 +1,44 @@
+name: Bug
+description: Quelque chose ne fonctionne pas comme prévu
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pour une faille de sécurité, n'ouvre pas de ticket : suis [SECURITY.md](../blob/main/SECURITY.md).
+  - type: textarea
+    id: description
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que tu as fait, ce que tu attendais, ce qui s'est passé.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode d'utilisation
+      options:
+        - Version web (Docker)
+        - Version web (./run.sh serve)
+        - Ligne de commande
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version ou commit
+  - type: textarea
+    id: logs
+    attributes:
+      label: Journaux
+      description: Retire toute information personnelle (mots de passe, adresses, noms de fichiers privés).
+      render: text
