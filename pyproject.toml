@@ -17,6 +17,10 @@ classifiers = [
     "Topic :: Multimedia :: Video",
 ]
 dependencies = [
+    "argon2-cffi>=23.1",
+    "fastapi>=0.115",
+    "python-multipart>=0.0.18",
+    "uvicorn>=0.32",
     "yt-dlp[default]>=2025.11",
 ]
 
@@ -30,11 +34,13 @@ ml = [
     "torch>=2.5",
     "torchaudio>=2.5",
 ]
-test = ["pytest>=8"]
+test = ["httpx>=0.27", "pytest>=8"]
 dev = ["pip-audit>=2.7", "ruff>=0.8", "trytoact-maker[test]"]
 
 [project.scripts]
 trytoact-maker = "trytoact_maker.cli:main"
+trytoact-maker-web = "trytoact_maker.web.server:main"
+trytoact-maker-users = "trytoact_maker.web.users:main"
 
 [project.urls]
 Source = "https://github.com/basileferi/trytoact-maker"

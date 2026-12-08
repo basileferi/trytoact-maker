@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>TryToAct Maker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e5484d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <strong>TryToAct Maker</strong>
+    <span>
+      <span id="whoami" class="muted"></span>
+      <button type="button" id="logout" class="link">Se déconnecter</button>
+    </span>
+  </header>
+
+  <main class="card">
+    <h1>Créer un pack de doublage</h1>
+    <p class="muted" id="limits"></p>
+
+    <form id="job-form" novalidate>
+      <label for="file">Vidéo (.mp4, .mov, .mkv, .webm)</label>
+      <input id="file" name="file" type="file" accept=".mp4,.mov,.mkv,.webm,.m4v,video/mp4,video/quicktime,video/x-matroska,video/webm">
+
+      <div id="url-block" hidden>
+        <p class="or">ou</p>
+        <label for="url">Lien YouTube</label>
+        <input id="url" name="url" type="url" inputmode="url" maxlength="300" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false">
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="characters">Nombre de personnages</label>
+          <select id="characters" name="characters">
+            <option value="auto">Automatique</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div>
+          <label for="language">Langue</label>
+          <select id="language" name="language">
+            <option value="">Détection automatique</option>
+            <option value="fr">Français</option>
+            <option value="en">Anglais</option>
+            <option value="es">Espagnol</option>
+            <option value="de">Allemand</option>
+            <option value="it">Italien</option>
+            <option value="pt">Portugais</option>
+            <option value="ja">Japonais</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="submit">Créer le .trytoact</button>
+    </form>
+
+    <section id="progress-block" hidden aria-live="polite">
+      <progress id="progress" max="1" value="0"></progress>
+      <p id="progress-text"></p>
+    </section>
+
+    <section id="result-block" hidden>
+      <h2 id="result-title"></h2>
+      <ul id="result-list"></ul>
+      <a id="download" class="button" href="#" download>Télécharger le pack</a>
+      <p class="muted">Dépose-le sur trytoact.com ou ouvre-le dans le Studio pour corriger les rôles.
+        Le fichier est supprimé du serveur au bout d'une heure.</p>
+    </section>
+  </main>
+</body>
+</html>
