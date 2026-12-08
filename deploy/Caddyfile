@@ -1,0 +1,27 @@
+# Reverse proxy HTTPS : certificat Let's Encrypt automatique pour TTM_DOMAIN.
+{
+	admin off
+}
+
+{$TTM_DOMAIN} {
+	request_body {
+		max_size {$TTM_MAX_UPLOAD_MB:500}MB
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	reverse_proxy app:8000 {
+		transport http {
+			read_timeout 15m
+			write_timeout 15m
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

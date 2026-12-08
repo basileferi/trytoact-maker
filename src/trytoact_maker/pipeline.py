@@ -26,7 +26,7 @@ from pathlib import Path
 
 NAMES = ["Personnage A", "Personnage B", "Personnage C", "Personnage D"]  # 4 rôles max sur le site
 WHISPER_MODEL = os.environ.get("TTM_WHISPER_MODEL", "large-v3-turbo")
-ECAPA_SOURCE = os.environ.get("TTM_ECAPA_DIR", "speechbrain/spkrec-ecapa-voxceleb")
+ECAPA_SOURCE = "speechbrain/spkrec-ecapa-voxceleb"
 MODELS_DIR = Path(os.environ.get("TTM_MODELS_DIR", Path.home() / ".cache" / "trytoact-maker"))
 
 # Conteneurs acceptés (noms renvoyés par ffprobe) -> démultiplexeur imposé à ffmpeg.
@@ -288,9 +288,10 @@ def words_to_lines(words: list[dict]) -> list[dict]:
 def _ecapa():
     from speechbrain.inference.speaker import EncoderClassifier
 
-    source = ECAPA_SOURCE
-    savedir = source if Path(source).is_dir() else str(MODELS_DIR / "ecapa")
-    return EncoderClassifier.from_hparams(source=source, savedir=savedir, run_opts={"device": "cpu"})
+    # savedir ne contient que des liens vers le cache Hugging Face : il doit être inscriptible.
+    return EncoderClassifier.from_hparams(
+        source=ECAPA_SOURCE, savedir=str(MODELS_DIR / "ecapa"), run_opts={"device": "cpu"}
+    )
 
 
 def assign_speakers(lines: list[dict], audio, n_speakers: int | None) -> None:

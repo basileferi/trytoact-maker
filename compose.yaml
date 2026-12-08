@@ -1,0 +1,62 @@
+# Déploiement : application + reverse proxy HTTPS (Caddy, certificats automatiques).
+# Voir docs/deploiement.md.
+name: trytoact-maker
+
+services:
+  app:
+    build: .
+    image: trytoact-maker:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TTM_HOST: 0.0.0.0
+      TTM_COOKIE_SECURE: "1"
+      TTM_TRUSTED_PROXIES: 10.253.53.0/24
+    volumes:
+      - app-data:/data
+    # Pas de port publié : l'application n'est joignable que par le proxy.
+    networks:
+      - web
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 8g
+    cpus: 4
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - web
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 10.253.53.0/24
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

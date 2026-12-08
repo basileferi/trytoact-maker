@@ -24,7 +24,16 @@ from pathlib import Path
 from .config import Settings
 
 JOB_ID_RE = r"[a-f0-9]{32}"
-ENV_PASSTHROUGH = ("PATH", "LANG", "LC_ALL", "HF_HOME", "HF_HUB_OFFLINE", "TORCH_HOME", "XDG_CACHE_HOME")
+ENV_PASSTHROUGH = (
+    "PATH",
+    "PYTHONPATH",
+    "PYTHONDONTWRITEBYTECODE",
+    "LANG",
+    "LC_ALL",
+    "HF_HOME",
+    "HF_HUB_OFFLINE",
+    "TORCH_HOME",
+)
 
 
 class QueueFull(Exception):
@@ -162,9 +171,8 @@ class JobManager:
         tmp.mkdir(mode=0o700, exist_ok=True)
         env = {k: os.environ[k] for k in ENV_PASSTHROUGH if k in os.environ}
         env.update({"HOME": str(tmp), "TMPDIR": str(tmp), "PYTHONUNBUFFERED": "1"})
-        for k, v in os.environ.items():
-            if k.startswith("TTM_") and k.endswith(("_DIR", "_MODEL")):
-                env[k] = v
+        if "TTM_WHISPER_MODEL" in os.environ:
+            env["TTM_WHISPER_MODEL"] = os.environ["TTM_WHISPER_MODEL"]
 
         proc = subprocess.Popen(
             self._command(job),
