@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TryToAct Maker : une vidéo (.mp4 / .mov) -> un pack .trytoact.
+"""TryToAct Maker : une vidéo (.mp4 / .mov) ou un lien YouTube -> un pack .trytoact.
 
 Format .trytoact (lu dans le code de trytoact.com) : un zip contenant
   - video.mp4    la vidéo
@@ -9,6 +9,7 @@ Format .trytoact (lu dans le code de trytoact.com) : un zip contenant
 Utilisation :
   ./run.sh                       -> ouvre l'interface dans le navigateur
   ./run.sh video.mp4             -> crée le pack en ligne de commande
+  ./run.sh "https://youtu.be/…"  -> idem depuis un lien YouTube
 """
 import argparse
 import json
@@ -39,6 +40,28 @@ def sh(cmd):
 
 
 # ---------------------------------------------------------------- entrée
+
+def download_youtube(url, workdir):
+    """Télécharge la vidéo d'un lien (YouTube ou autre site géré par yt-dlp)."""
+    import yt_dlp
+
+    opts = {
+        "outtmpl": str(workdir / "source.%(ext)s"),
+        "format": "bv*[vcodec^=avc1][height<=1080]+ba[ext=m4a]/b[ext=mp4]/bv*[height<=1080]+ba/b",
+        "merge_output_format": "mp4",
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "js_runtimes": {"node": {}, "deno": {}},
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+    files = sorted(workdir.glob("source.*"))
+    if not files:
+        raise RuntimeError("Le téléchargement n'a produit aucun fichier.")
+    return files[0], info.get("title") or "Pack"
+
 
 def probe(path):
     out = sh(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name",
@@ -220,13 +243,17 @@ def safe_name(title):
     return name
 
 
-def make_pack(source, n_speakers=None, language=None, progress=noop):
+def make_pack(source=None, url=None, n_speakers=None, language=None, progress=noop):
     """Pipeline complet. Renvoie (chemin du .trytoact, résumé)."""
     OUT_DIR.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="trytoact-") as tmp:
         work = Path(tmp)
-        source = Path(source)
-        title = source.stem
+        if url:
+            progress(0.02, "Téléchargement de la vidéo…")
+            source, title = download_youtube(url, work)
+        else:
+            source = Path(source)
+            title = source.stem
 
         progress(0.10, "Préparation de la vidéo…")
         video = work / "video.mp4"
@@ -282,30 +309,33 @@ LANGS = [("Détection auto", ""), ("Français", "fr"), ("Anglais", "en"), ("Espa
 def build_ui():
     import gradio as gr
 
-    def run(file, n, lang, progress=gr.Progress()):
-        if not file:
-            raise gr.Error("Dépose une vidéo.")
+    def run(file, url, n, lang, progress=gr.Progress()):
+        url = (url or "").strip()
+        if not file and not url:
+            raise gr.Error("Dépose une vidéo ou colle un lien.")
         try:
             path, summary = make_pack(
-                file, n_speakers=None if n == "Auto" else int(n), language=lang or None,
+                source=None if url else file, url=url or None,
+                n_speakers=None if n == "Auto" else int(n), language=lang or None,
                 progress=lambda f, m: progress(f, desc=m))
         except Exception as e:
             raise gr.Error(str(e)[:500])
         return str(path), summary + f"\n\nFichier enregistré dans `{path}`"
 
     with gr.Blocks(title="TryToAct Maker") as demo:
-        gr.Markdown("# 🎬 TryToAct Maker\nDépose une vidéo, "
+        gr.Markdown("# 🎬 TryToAct Maker\nDépose une vidéo **ou** colle un lien YouTube, "
                     "puis clique sur *Créer*. Compte quelques minutes pour une vidéo de 2-3 min.")
         with gr.Row():
             file = gr.File(label="Vidéo (.mp4, .mov…)", type="filepath",
                            file_types=[".mp4", ".mov", ".mkv", ".webm", ".m4v"])
             with gr.Column():
+                url = gr.Textbox(label="… ou lien YouTube", placeholder="https://www.youtube.com/watch?v=…")
                 n = gr.Dropdown(["Auto", "1", "2", "3", "4"], value="Auto", label="Nombre de personnages")
                 lang = gr.Dropdown(LANGS, value="", label="Langue")
         btn = gr.Button("Créer le .trytoact", variant="primary")
         out = gr.File(label="Ton pack (à déposer sur trytoact.com)")
         info = gr.Markdown()
-        btn.click(run, [file, n, lang], [out, info], api_name="creer")
+        btn.click(run, [file, url, n, lang], [out, info], api_name="creer")
     return demo
 
 
@@ -314,13 +344,15 @@ def gui():
 
 
 def cli():
-    ap = argparse.ArgumentParser(description="Crée un pack .trytoact à partir d'une vidéo.")
-    ap.add_argument("source", help="fichier vidéo (.mp4, .mov…)")
+    ap = argparse.ArgumentParser(description="Crée un pack .trytoact à partir d'une vidéo ou d'un lien.")
+    ap.add_argument("source", help="fichier vidéo (.mp4, .mov…) ou lien YouTube")
     ap.add_argument("-n", "--personnages", type=int, choices=[1, 2, 3, 4],
                     help="nombre de personnages (auto par défaut)")
     ap.add_argument("-l", "--langue", help="code langue : fr, en… (auto par défaut)")
     a = ap.parse_args()
-    path, summary = make_pack(a.source, n_speakers=a.personnages, language=a.langue,
+    is_url = re.match(r"https?://", a.source)
+    path, summary = make_pack(source=None if is_url else a.source, url=a.source if is_url else None,
+                              n_speakers=a.personnages, language=a.langue,
                               progress=lambda f, m: print(f"[{int(f * 100):3d}%] {m}", flush=True))
     print("\n" + summary.replace("**", "") + f"\n\n=> {path}")
 
