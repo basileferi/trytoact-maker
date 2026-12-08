@@ -1,9 +1,0 @@
-torch
-torchaudio
-demucs
-faster-whisper
-soundfile
-speechbrain
-scikit-learn
-gradio
-yt-dlp[default]

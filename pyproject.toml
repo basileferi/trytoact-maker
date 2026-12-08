@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trytoact-maker"
+dynamic = ["version"]
+description = "Crée des packs de doublage .trytoact à partir d'une vidéo ou d'un lien YouTube."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "basileferi" }]
+requires-python = ">=3.11,<3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = [
+    "yt-dlp[default]>=2025.11",
+]
+
+[project.optional-dependencies]
+ml = [
+    "demucs>=4.0",
+    "faster-whisper>=1.1",
+    "scikit-learn>=1.5",
+    "soundfile>=0.12",
+    "speechbrain>=1.0",
+    "torch>=2.5",
+    "torchaudio>=2.5",
+]
+test = ["pytest>=8"]
+dev = ["pip-audit>=2.7", "ruff>=0.8", "trytoact-maker[test]"]
+
+[project.scripts]
+trytoact-maker = "trytoact_maker.cli:main"
+
+[project.urls]
+Source = "https://github.com/basileferi/trytoact-maker"
+Issues = "https://github.com/basileferi/trytoact-maker/issues"
+
+[tool.hatch.version]
+path = "src/trytoact_maker/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trytoact_maker"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ARG", "PTH"]
+ignore = [
+    "S603",   # subprocess sans shell, arguments contrôlés
+    "S607",   # ffmpeg/ffprobe résolus via PATH, voulu
+    "RUF001", # caractères typographiques français dans les messages
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "ARG"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

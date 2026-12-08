@@ -1,5 +1,16 @@
+# Environnements et caches
 .venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Données locales
 .models/
 .debug/
-__pycache__/
 sorties/
+data/
+.env
