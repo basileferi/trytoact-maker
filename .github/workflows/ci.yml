@@ -74,3 +74,5 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
+          # Clé d'API publique intégrée au code source de yt-dlp (extracteur Shahid) : faux positif.
+          skip-files: /opt/venv/lib/python3.12/site-packages/yt_dlp/extractor/shahid.py
